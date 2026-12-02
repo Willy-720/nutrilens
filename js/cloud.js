@@ -15,6 +15,10 @@ window.NutriLens = window.NutriLens || {};
   };
 
   let cloudCache = {
+    profileLoaded: false,
+    mealsLoaded: false,
+    daysLoaded: false,
+    profileExists: false,
     profile: null,
     settings: null,
     fixedTasks: null,
@@ -22,6 +26,7 @@ window.NutriLens = window.NutriLens || {};
     taskCompletions: {},
     extraTasks: {}
   };
+  let autoMigratedUid = null;
 
   function isValidConfig(cfg) {
     return Boolean(cfg && cfg.apiKey && cfg.authDomain && cfg.projectId);
@@ -91,6 +96,35 @@ window.NutriLens = window.NutriLens || {};
     if (listeners.onDataChange) listeners.onDataChange({ ...cloudCache });
   }
 
+  async function maybeAutoMigrateLocal(uid) {
+    if (autoMigratedUid === uid) return;
+    if (!cloudCache.profileLoaded || !cloudCache.mealsLoaded || !cloudCache.daysLoaded) return;
+    autoMigratedUid = uid;
+
+    const cloudIsEmpty =
+      !cloudCache.profileExists &&
+      cloudCache.meals.length === 0 &&
+      Object.keys(cloudCache.extraTasks).length === 0 &&
+      Object.keys(cloudCache.taskCompletions).length === 0;
+
+    if (!cloudIsEmpty) return;
+
+    const localData = ns.Storage.loadState();
+    const localHasData =
+      (localData.meals && localData.meals.length > 0) ||
+      Object.keys(localData.taskCompletions || {}).length > 0 ||
+      Object.keys(localData.extraTasks || {}).length > 0 ||
+      Boolean(localData.settings && localData.settings.apiKey);
+
+    if (localHasData) {
+      try {
+        await uploadLocalStateToCloud(localData);
+      } catch (err) {
+        console.error("Auto-migrate local data failed:", err);
+      }
+    }
+  }
+
   function startRealtimeSync(uid) {
     clearSubscriptions();
     if (!db) return;
@@ -104,6 +138,8 @@ window.NutriLens = window.NutriLens || {};
       .doc("profile")
       .onSnapshot(
         (doc) => {
+          cloudCache.profileLoaded = true;
+          cloudCache.profileExists = doc.exists;
           if (doc.exists) {
             const data = doc.data() || {};
             cloudCache.profile = data.profile || null;
@@ -112,31 +148,35 @@ window.NutriLens = window.NutriLens || {};
           }
           emitSyncStatus("synced", "雲端已同步");
           emitDataChange();
+          maybeAutoMigrateLocal(uid);
         },
         (err) => {
           console.error("Firestore profile sync error:", err);
-          emitSyncStatus("error", "同步失敗，請檢查 Firestore 權限規則");
+          emitSyncStatus("error", "同步失敗：請確認 Firestore 規則已發布");
         }
       );
 
     // 2. Listen to meals subcollection (each meal is its own doc)
     const unsubMeals = userRef.collection("meals").onSnapshot(
       (snap) => {
+        cloudCache.mealsLoaded = true;
         const list = [];
         snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
         cloudCache.meals = list;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
+        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore meals sync error:", err);
-        emitSyncStatus("error", "餐飲紀錄同步失敗");
+        emitSyncStatus("error", "餐飲同步失敗：請確認 Firestore 規則");
       }
     );
 
     // 3. Listen to days subcollection (taskCompletions + extraTasks per YYYY-MM-DD)
     const unsubDays = userRef.collection("days").onSnapshot(
       (snap) => {
+        cloudCache.daysLoaded = true;
         const completions = {};
         const extras = {};
         snap.forEach((doc) => {
@@ -152,10 +192,11 @@ window.NutriLens = window.NutriLens || {};
         cloudCache.extraTasks = extras;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
+        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore days sync error:", err);
-        emitSyncStatus("error", "任務同步失敗");
+        emitSyncStatus("error", "任務同步失敗：請確認 Firestore 規則");
       }
     );
 
@@ -183,7 +224,12 @@ window.NutriLens = window.NutriLens || {};
           startRealtimeSync(currentUser.uid);
         } else {
           clearSubscriptions();
+          autoMigratedUid = null;
           cloudCache = {
+            profileLoaded: false,
+            mealsLoaded: false,
+            daysLoaded: false,
+            profileExists: false,
             profile: null,
             settings: null,
             fixedTasks: null,
