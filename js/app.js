@@ -138,9 +138,13 @@
     if (Array.isArray(cloudData.fixedTasks)) {
       state.fixedTasks = cloudData.fixedTasks;
     }
-    state.meals = Array.isArray(cloudData.meals) ? cloudData.meals : [];
-    state.taskCompletions = cloudData.taskCompletions || {};
-    state.extraTasks = cloudData.extraTasks || {};
+    if (cloudData.mealsLoaded) {
+      state.meals = Array.isArray(cloudData.meals) ? cloudData.meals : [];
+    }
+    if (cloudData.daysLoaded) {
+      state.taskCompletions = cloudData.taskCompletions || {};
+      state.extraTasks = cloudData.extraTasks || {};
+    }
 
     updateModeIndicators();
     renderDashboard();
