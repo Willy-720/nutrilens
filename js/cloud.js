@@ -96,6 +96,35 @@ window.NutriLens = window.NutriLens || {};
     if (listeners.onDataChange) listeners.onDataChange({ ...cloudCache });
   }
 
+  async function maybeAutoMigrateLocal(uid) {
+    if (autoMigratedUid === uid) return;
+    if (!cloudCache.profileLoaded || !cloudCache.mealsLoaded || !cloudCache.daysLoaded) return;
+    autoMigratedUid = uid;
+
+    const cloudIsEmpty =
+      !cloudCache.profileExists &&
+      cloudCache.meals.length === 0 &&
+      Object.keys(cloudCache.extraTasks).length === 0 &&
+      Object.keys(cloudCache.taskCompletions).length === 0;
+
+    if (!cloudIsEmpty) return;
+
+    const localData = ns.Storage.loadState();
+    const localHasData =
+      (localData.meals && localData.meals.length > 0) ||
+      Object.keys(localData.taskCompletions || {}).length > 0 ||
+      Object.keys(localData.extraTasks || {}).length > 0 ||
+      Boolean(localData.settings && localData.settings.apiKey);
+
+    if (localHasData) {
+      try {
+        await uploadLocalStateToCloud(localData);
+      } catch (err) {
+        console.error("Auto-migrate local data failed:", err);
+      }
+    }
+  }
+
   function startRealtimeSync(uid) {
     clearSubscriptions();
     if (!db) return;
@@ -119,6 +148,7 @@ window.NutriLens = window.NutriLens || {};
           }
           emitSyncStatus("synced", "雲端已同步");
           emitDataChange();
+          maybeAutoMigrateLocal(uid);
         },
         (err) => {
           console.error("Firestore profile sync error:", err);
@@ -135,6 +165,7 @@ window.NutriLens = window.NutriLens || {};
         cloudCache.meals = list;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
+        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore meals sync error:", err);
@@ -161,6 +192,7 @@ window.NutriLens = window.NutriLens || {};
         cloudCache.extraTasks = extras;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
+        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore days sync error:", err);
