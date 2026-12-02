@@ -1934,13 +1934,6 @@ body {
   cursor: pointer;
 }
 
-.checkbox-label input[type="checkbox"] {
-  width: 17px !important;
-  height: 17px;
-  flex-shrink: 0;
-  accent-color: var(--primary);
-}
-
 .data-actions {
   display: flex;
   flex-wrap: wrap;
