@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriLens · 每日熱量與蛋白質追蹤</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) / Bottom Nav (Mobile) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2"/>
+            <path d="M16 4h2a2 2 0 0 1 2 2v2"/>
+            <path d="M20 16v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M8 20H6a2 2 0 0 1-2-2v-2"/>
+            <path d="M16 8c-3.5 0-6.5 2-7 6.5 4.5-.5 6.5-3.5 7-6.5Z"/>
+            <path d="M9 14.5 13 11"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">NutriLens</span>
+          <span class="brand-sub">飲食及任務監控小幫手</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="主導覽">
+        <button class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>每日總覽</span>
+        </button>
+        <button class="nav-item" data-tab="upload">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span>餐飲紀錄</span>
+        </button>
+        <button class="nav-item" data-tab="calendar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>任務管理</span>
+        </button>
+        <button class="nav-item" data-tab="tdee">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span>代謝量與飲食方案</span>
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>設定</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-auth" id="sidebarAuthBox">
+          <button type="button" class="btn btn-secondary btn-sm sidebar-google-btn" id="sidebarSignInBtn">
+            <span>Google 登入同步</span>
+          </button>
+          <div class="sidebar-user hidden" id="sidebarUserInfo">
+            <img id="sidebarUserAvatar" class="user-avatar" alt="頭像" />
+            <div class="user-meta">
+              <strong id="sidebarUserName">使用者</strong>
+              <span id="sidebarSyncStatus">雲端已同步</span>
+            </div>
+          </div>
+        </div>
+        <div class="status-pill mt-8" id="apiStatusPill">
+          <span class="status-dot"></span>
+          <span id="apiStatusText">演示模式</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: Dashboard (每日總覽) -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <header class="page-header">
+          <div>
+            <h1>每日總覽</h1>
+            <div class="header-metabolism-strip">
+              <span class="meta-pill">基礎代謝 BMR：<strong id="miniBmr">--</strong></span>
+              <span class="meta-pill">每日消耗 TDEE：<strong id="miniTdee">--</strong></span>
+              <span class="meta-pill" id="currentGoalBadge">目前目標：<strong>正常維持飲食</strong></span>
+              <button type="button" class="card-action-btn" id="goToTdeeBtn">調整目標 →</button>
+            </div>
+          </div>
+          <div class="header-actions">
+            <div class="date-switcher">
+              <button class="icon-btn" id="prevDateBtn" title="前一天" aria-label="前一天">‹</button>
+              <input type="date" id="datePicker" aria-label="選擇日期" />
+              <button class="icon-btn" id="nextDateBtn" title="後一天" aria-label="後一天">›</button>
+              <button class="btn btn-ghost btn-sm" id="todayBtn">今天</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Row 1: Equal-height Diet Rings (Left) & Task Completion Bars (Right) -->
+        <div class="overview-top-row">
+          <div class="ring-pair-grid">
+            <div class="card ring-card">
+              <div class="card-header-row">
+                <h2 class="section-card-title">熱量攝取</h2>
+              </div>
+              <div class="ring-body">
+                <div class="ring-wrap">
+                  <svg class="progress-ring" viewBox="0 0 120 120">
+                    <circle class="ring-bg" cx="60" cy="60" r="50" />
+                    <circle class="ring-fill ring-cal" id="calorieRing" cx="60" cy="60" r="50" />
+                  </svg>
+                  <div class="ring-center">
+                    <strong id="consumedCalories">0</strong>
+                    <span>/ <span id="targetCalories">2000</span> kcal</span>
+                  </div>
+                </div>
+                <div class="ring-meta">
+                  <div class="meta-row">
+                    <span>剩餘預算</span>
+                    <strong id="remainingCalories">2000 kcal</strong>
+                  </div>
+                  <div class="meta-row">
+                    <span>完成進度</span>
+                    <strong id="caloriePercent">0%</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card ring-card">
+              <div class="card-header-row">
+                <h2 class="section-card-title">蛋白質攝取</h2>
+              </div>
+              <div class="ring-body">
+                <div class="ring-wrap">
+                  <svg class="progress-ring" viewBox="0 0 120 120">
+                    <circle class="ring-bg" cx="60" cy="60" r="50" />
+                    <circle class="ring-fill ring-protein" id="proteinRing" cx="60" cy="60" r="50" />
+                  </svg>
+                  <div class="ring-center">
+                    <strong id="consumedProtein">0</strong>
+                    <span>/ <span id="targetProtein">105</span> g</span>
+                  </div>
+                </div>
+                <div class="ring-meta">
+                  <div class="meta-row">
+                    <span>還需補充</span>
+                    <strong id="remainingProtein">105 g</strong>
+                  </div>
+                  <div class="meta-row">
+                    <span>達標率</span>
+                    <strong id="proteinPercent">0%</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card dash-task-progress-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="section-card-title">當日任務完成度</h2>
+                <p class="muted" id="dashTasksSubtitle">總完成率 0%（0 / 0 項）</p>
+              </div>
+            </div>
+
+            <div class="macro-bars">
+              <div class="macro-item">
+                <div class="macro-top">
+                  <span>固定任務</span>
+                  <span><strong id="dashFixedStat">0 / 0</strong>（<strong id="dashFixedPct">0%</strong>）</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-task" id="dashFixedBar"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-top">
+                  <span>額外任務</span>
+                  <span><strong id="dashExtraStat">0 / 0</strong>（<strong id="dashExtraPct">0%</strong>）</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-extra-task" id="dashExtraBar"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Left = Other Macros + Meal Records, Right = Interactive Task Checklist -->
+        <div class="overview-bottom-row">
+          <div class="overview-col">
+            <div class="card macros-card">
+              <div class="card-header-row">
+                <h2 class="section-card-title">其他營養素分布</h2>
+              </div>
+              <div class="macro-bars">
+                <div class="macro-item">
+                  <div class="macro-top">
+                    <span>碳水化合物</span>
+                    <span><strong id="macroCarbsVal">0</strong> / <span id="macroCarbsTarget">240</span> g</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill bar-carbs" id="barCarbs"></div></div>
+                </div>
+                <div class="macro-item">
+                  <div class="macro-top">
+                    <span>脂肪</span>
+                    <span><strong id="macroFatVal">0</strong> / <span id="macroFatTarget">55</span> g</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill bar-fat" id="barFat"></div></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card meals-card">
+              <div class="card-header-row">
+                <div>
+                  <h2 class="section-card-title">當日餐飲紀錄</h2>
+                  <p class="muted" id="mealCountLabel">共 0 筆紀錄</p>
+                </div>
+                <button type="button" class="card-action-btn" id="addMealInlineBtn">新增紀錄 →</button>
+              </div>
+              <div id="mealsList" class="meals-list"></div>
+            </div>
+          </div>
+
+          <div class="overview-col">
+            <div class="card dash-tasks-card">
+              <div class="card-header-row">
+                <h2 class="section-card-title">當日任務清單</h2>
+                <button type="button" class="card-action-btn" id="goToTasksBtn">任務管理 →</button>
+              </div>
+
+              <div class="dash-task-stack">
+                <div>
+                  <h3 class="dash-sub-heading">每日固定任務</h3>
+                  <div id="dashFixedTasksList" class="task-list mt-8"></div>
+                </div>
+                <div>
+                  <h3 class="dash-sub-heading">當日額外任務</h3>
+                  <div id="dashExtraTasksList" class="task-list mt-8"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Upload & AI Recognition -->
+      <section id="tab-upload" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>餐飲紀錄</h1>
+            <p class="subtitle">上傳餐飲照片，由 Gemini AI 估算熱量與蛋白質，儲存前可自由微調</p>
+          </div>
+          <div class="header-actions">
+            <div class="date-switcher">
+              <button class="icon-btn" id="uploadPrevDateBtn" title="前一天" aria-label="前一天">‹</button>
+              <input type="date" id="uploadDatePicker" aria-label="選擇紀錄日期" />
+              <button class="icon-btn" id="uploadNextDateBtn" title="後一天" aria-label="後一天">›</button>
+              <button class="btn btn-ghost btn-sm" id="uploadTodayBtn">今天</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="upload-layout">
+          <!-- Left: Two separate cards for Step 1 (Category) & Step 2 (Import Photo) -->
+          <div class="upload-left-col">
+            <div class="card">
+              <h2 class="section-card-title">Step 1 · 餐次類別</h2>
+              <input type="hidden" id="mealCategory" value="午餐" />
+              <div class="category-btn-group mt-12" id="mealCategoryGroup" role="radiogroup" aria-label="餐次類別">
+                <button type="button" class="category-pill" data-category="早餐">早餐</button>
+                <button type="button" class="category-pill active" data-category="午餐">午餐</button>
+                <button type="button" class="category-pill" data-category="晚餐">晚餐</button>
+                <button type="button" class="category-pill" data-category="飲品">飲品</button>
+                <button type="button" class="category-pill" data-category="點心">點心</button>
+              </div>
+            </div>
+
+            <div class="card upload-card">
+              <div class="step-title-with-help">
+                <h2 class="section-card-title">Step 2 · 匯入餐飲照片</h2>
+                <span class="help-tooltip-wrap" tabindex="0" aria-label="查看支援的照片格式">
+                  <span class="help-icon">?</span>
+                  <span class="help-tooltip-popup" role="tooltip">支援 JPG、PNG、WEBP 格式，也可直接拖曳圖片於此</span>
+                </span>
+              </div>
+
+              <div class="dropzone mt-12" id="dropzone">
+                <input type="file" id="photoInput" accept="image/*" hidden />
+                <div id="dropzonePlaceholder" class="dropzone-placeholder">
+                  <div class="upload-icon">📷</div>
+                  <div class="dropzone-btn-row">
+                    <button type="button" class="btn btn-primary" id="choosePhotoBtn">選擇照片</button>
+                    <button type="button" class="btn btn-secondary" id="manualEntryBtn">不傳照片，手動輸入</button>
+                  </div>
+                </div>
+                <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
+                  <img id="photoPreview" alt="餐點預覽" />
+                  <button type="button" class="btn btn-secondary btn-sm change-photo-btn" id="changePhotoBtn">更換照片</button>
+                </div>
+              </div>
+
+              <div class="form-group mt-12">
+                <label for="mealNote">補充說明（選填）</label>
+                <input type="text" id="mealNote" placeholder="有助於 AI 更準確估算。例如：半糖去冰、大杯 500ml、白飯只吃一半..." />
+              </div>
+
+              <div class="upload-actions mt-16">
+                <button type="button" class="btn btn-primary btn-lg" id="analyzeBtn" disabled>
+                  <span id="analyzeBtnText">AI 辨識熱量與蛋白質</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Step 3 Recognition Result & Editor -->
+          <div class="card result-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="section-card-title">Step 3 · 辨識結果與營養明細</h2>
+                <p class="muted" id="resultSubtitle">上傳照片並點擊辨識，或點左側「不傳照片，手動輸入」</p>
+              </div>
+              <span class="badge hidden" id="resultModeBadge">AI 辨識</span>
+            </div>
+
+            <div id="resultEmpty" class="empty-state">
+              <div class="empty-icon">🥗</div>
+              <p>等待辨識餐點內容</p>
+              <span class="muted">辨識完成後，你可以修改食物名稱、熱量或蛋白質後再儲存到今日紀錄</span>
+            </div>
+
+            <div id="resultLoading" class="loading-state hidden">
+              <div class="spinner"></div>
+              <p>正在分析照片中的食物與飲品...</p>
+              <span class="muted">通常需要 3~8 秒</span>
+            </div>
+
+            <div id="resultEditor" class="hidden">
+              <div class="ai-tip-box hidden" id="aiTipBox">
+                <strong>營養點評：</strong><span id="aiTipText"></span>
+              </div>
+
+              <div class="items-header">
+                <span>餐飲明細</span>
+                <button type="button" class="card-action-btn" id="addItemRowBtn">+ 新增一項</button>
+              </div>
+
+              <div id="recognizedItemsList" class="recognized-items-list"></div>
+
+              <div class="totals-bar">
+                <div class="total-chip">
+                  <span>總熱量</span>
+                  <strong id="editorTotalCalories">0 kcal</strong>
+                </div>
+                <div class="total-chip protein">
+                  <span>總蛋白質</span>
+                  <strong id="editorTotalProtein">0 g</strong>
+                </div>
+                <div class="total-chip">
+                  <span>碳水</span>
+                  <strong id="editorTotalCarbs">0 g</strong>
+                </div>
+                <div class="total-chip">
+                  <span>脂肪</span>
+                  <strong id="editorTotalFat">0 g</strong>
+                </div>
+              </div>
+
+              <div class="editor-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="saveMealBtn">儲存到飲食紀錄</button>
+                <button type="button" class="btn btn-ghost" id="resetUploadBtn">重設</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Existing Meals for Selected Date (Editable directly here too) -->
+        <div class="card mt-24">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-card-title">當日已紀錄餐點</h2>
+              <p class="muted" id="uploadMealCountLabel">共 0 筆紀錄（點擊「編輯」即可載入上方修改）</p>
+            </div>
+          </div>
+          <div id="uploadMealsList" class="meals-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Body Metrics & TDEE & Diet Plans -->
+      <section id="tab-tdee" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>代謝量與飲食方案</h1>
+            <p class="subtitle">輸入身體參數，計算 TDEE 並產生「正常維持 / 增肌 / 減脂」三種飲食建議</p>
+          </div>
+        </header>
+
+        <div class="tdee-top-grid">
+          <!-- Profile Form -->
+          <div class="card">
+            <h2>身體參數</h2>
+            <form id="profileForm" class="profile-form mt-12">
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="genderInput">生理性別</label>
+                  <select id="genderInput">
+                    <option value="male">男性</option>
+                    <option value="female">女性</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ageInput">年齡（歲）</label>
+                  <input type="number" id="ageInput" min="12" max="100" step="1" required />
+                </div>
+                <div class="form-group">
+                  <label for="heightInput">身高（cm）</label>
+                  <input type="number" id="heightInput" min="100" max="240" step="0.5" required />
+                </div>
+                <div class="form-group">
+                  <label for="weightInput">體重（kg）</label>
+                  <input type="number" id="weightInput" min="30" max="250" step="0.1" required />
+                </div>
+              </div>
+
+              <div class="form-group mt-12">
+                <label for="activityInput">平均每週運動量</label>
+                <select id="activityInput">
+                  <option value="sedentary">久坐少動 — 每週 0–1 次輕度活動（辦公室 / 居家為主）</option>
+                  <option value="light">輕度運動 — 每週 1–3 次輕 / 中度運動（快走、瑜珈、慢跑）</option>
+                  <option value="moderate">中度運動 — 每週 3–5 次中等強度運動（健身房、跑步、球類）</option>
+                  <option value="active">高度運動 — 每週 6–7 次高強度訓練</option>
+                  <option value="very_active">極高強度 — 每天高強度訓練或重體力勞動</option>
+                </select>
+              </div>
+
+              <button type="submit" class="btn btn-primary mt-16">儲存並更新 TDEE 計算</button>
+            </form>
+          </div>
+
+          <!-- BMR / TDEE / BMI Output -->
+          <div class="card metrics-overview-card">
+            <h2>代謝量計算結果</h2>
+            <div class="metrics-kpi-grid mt-12">
+              <div class="kpi-box">
+                <span class="kpi-label">基礎代謝 BMR</span>
+                <strong class="kpi-value" id="bmrValue">--</strong>
+                <span class="kpi-unit">kcal / 天</span>
+                <p class="kpi-desc">靜息狀態下維持生命所需最低熱量（Mifflin-St Jeor 公式）</p>
+              </div>
+              <div class="kpi-box highlight">
+                <span class="kpi-label">每日總消耗 TDEE</span>
+                <strong class="kpi-value" id="tdeeValue">--</strong>
+                <span class="kpi-unit">kcal / 天</span>
+                <p class="kpi-desc" id="activityMultiplierDesc">依據每週運動量係數計算</p>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">身體質量指數 BMI</span>
+                <strong class="kpi-value" id="bmiValue">--</strong>
+                <span class="kpi-unit" id="bmiCategory">--</span>
+                <p class="kpi-desc" id="healthyWeightRange">健康體重參考範圍：--</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Dietary Plans -->
+        <div class="section-title-row mt-24">
+          <div>
+            <h2>飲食方案</h2>
+            <p class="muted">點擊任意方案的「設為目前目標」，今日總覽將自動依該方案追蹤熱量與蛋白質</p>
+          </div>
+        </div>
+
+        <div class="plans-grid" id="plansGrid"></div>
+      </section>
+
+      <!-- TAB 4: Task Management (任務管理) -->
+      <section id="tab-calendar" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>任務管理</h1>
+            <p class="subtitle">規劃每日固定任務與當日額外待辦事項，勾選完成進度將同步顯示於總覽</p>
+          </div>
+          <div class="header-actions">
+            <div class="date-switcher">
+              <button class="icon-btn" id="taskPrevDateBtn" title="前一天" aria-label="前一天">‹</button>
+              <input type="date" id="taskDatePicker" aria-label="選擇任務日期" />
+              <button class="icon-btn" id="taskNextDateBtn" title="後一天" aria-label="後一天">›</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="taskTodayBtn">今天</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="tasks-manage-layout">
+          <div class="card task-progress-card">
+            <div class="card-header-row" style="margin-bottom: 10px;">
+              <div>
+                <h2 id="taskSelectedDateTitle">2026-12-02 任務清單</h2>
+                <p class="muted" id="taskProgressSubtitle">已完成 0 / 0 項</p>
+              </div>
+              <strong class="task-pct-badge" id="taskProgressPct">0%</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill bar-task" id="taskProgressBar"></div>
+            </div>
+            <div class="dash-task-stats mt-16">
+              <div class="dash-task-stat-box">
+                <div class="macro-top">
+                  <span>固定任務進度</span>
+                  <span><strong id="manageFixedStat">0 / 0</strong>（<strong id="manageFixedPct">0%</strong>）</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-task" id="manageFixedBar"></div></div>
+              </div>
+              <div class="dash-task-stat-box">
+                <div class="macro-top">
+                  <span>額外任務進度</span>
+                  <span><strong id="manageExtraStat">0 / 0</strong>（<strong id="manageExtraPct">0%</strong>）</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-extra-task" id="manageExtraBar"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tasks-two-col">
+            <!-- Fixed Daily Tasks -->
+            <div class="card">
+              <div class="card-header-row" style="margin-bottom: 10px;">
+                <div>
+                  <h2>每日固定任務</h2>
+                  <p class="muted">每天都會自動出現的固定習慣（依所選日期獨立紀錄完成狀態）</p>
+                </div>
+              </div>
+              <div id="fixedTasksList" class="task-list"></div>
+              <form id="addFixedTaskForm" class="task-add-form mt-12">
+                <input type="text" id="fixedTaskInput" placeholder="新增每日固定任務，例如：喝水 2000ml、睡滿 7 小時..." />
+                <button type="submit" class="btn btn-primary btn-sm">+ 新增</button>
+              </form>
+            </div>
+
+            <!-- Extra One-off Tasks -->
+            <div class="card">
+              <div class="card-header-row" style="margin-bottom: 10px;">
+                <div>
+                  <h2>當日額外任務</h2>
+                  <p class="muted" id="extraTaskDateHint">僅顯示於所選日期的臨時待辦事項</p>
+                </div>
+              </div>
+              <div id="extraTasksList" class="task-list"></div>
+              <form id="addExtraTaskForm" class="task-add-form mt-12">
+                <input type="text" id="extraTaskInput" placeholder="新增當日額外任務，例如：買雞胸肉..." />
+                <button type="submit" class="btn btn-secondary btn-sm">+ 新增</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Settings -->
+      <section id="tab-settings" class="tab-panel">
+        <header class="page-header">
+          <div>
+            <h1>設定</h1>
+            <p class="subtitle">設定你的 Gemini API Key（僅儲存在目前瀏覽器的 LocalStorage 中，不會上傳至任何第三方伺服器）</p>
+          </div>
+        </header>
+
+        <div class="card cloud-settings-card">
+          <div class="card-header-row">
+            <div>
+              <h2>Google 帳號與雲端同步（Firebase）</h2>
+              <p class="muted">登入同一個 Google 帳號即可在手機與電腦之間即時同步餐飲紀錄、任務與方案，且不佔用手機儲存空間</p>
+            </div>
+            <span class="badge" id="cloudSyncBadge">本機模式</span>
+          </div>
+
+          <div id="cloudSignedOutBox" class="cloud-auth-row mt-12">
+            <button type="button" class="btn btn-primary" id="googleSignInBtn">使用 Google 帳號登入</button>
+            <span class="muted" id="firebaseConfigStatusText">尚未設定 Firebase 專案</span>
+          </div>
+
+          <div id="cloudSignedInBox" class="cloud-user-bar hidden mt-12">
+            <div class="cloud-user-left">
+              <img id="settingsUserAvatar" class="user-avatar lg" alt="頭像" />
+              <div>
+                <strong id="settingsUserName">--</strong>
+                <p class="muted" id="settingsUserEmail">--</p>
+              </div>
+            </div>
+            <div class="cloud-user-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="uploadLocalToCloudBtn">將本機資料同步至雲端</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="googleSignOutBtn">登出</button>
+            </div>
+          </div>
+
+          <details class="firebase-config-details mt-16" id="firebaseConfigDetails">
+            <summary>設定 Firebase 專案連線參數（初次設定一次即可）</summary>
+            <div class="form-group mt-12">
+              <label for="firebaseConfigInput">貼上 Firebase Console 的 firebaseConfig 物件（JSON 或 JS 片段皆可）</label>
+              <textarea id="firebaseConfigInput" rows="5" placeholder='{
+  "apiKey": "AIza...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app"
+}'></textarea>
+              <p class="field-hint">建議直接貼進 <code>js/firebase-config.js</code> 後再部署到 Netlify，這樣手機與電腦打開網址就會自動套用，不必在手機重複貼上。</p>
+            </div>
+            <div class="mt-12">
+              <button type="button" class="btn btn-secondary btn-sm" id="saveFirebaseConfigBtn">儲存並連線 Firebase</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="settings-grid mt-16">
+          <div class="card">
+            <h2>Gemini 視覺辨識設定</h2>
+            <div class="form-group mt-12">
+              <label for="apiKeyInput">Gemini API Key</label>
+              <div class="input-with-btn">
+                <input type="password" id="apiKeyInput" placeholder="貼上你的 AIza... API Key" autocomplete="off" />
+                <button type="button" class="btn btn-secondary btn-sm" id="toggleKeyVisBtn">顯示</button>
+              </div>
+              <p class="field-hint">可在 Google AI Studio (aistudio.google.com) 免費申請 API Key。</p>
+            </div>
+
+            <div class="form-group mt-12">
+              <label for="modelSelect">辨識模型</label>
+              <select id="modelSelect">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推薦 · 最新快速模型）</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash（進階視覺模型）</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro（高精度深度分析）</option>
+              </select>
+            </div>
+
+            <div class="form-group mt-12">
+              <label for="customModelInput">自訂模型名稱（選填）</label>
+              <input type="text" id="customModelInput" placeholder="留空則使用上方選項，例如：gemini-3.5-flash-lite" autocomplete="off" />
+              <p class="field-hint">若日後 Google 推出新模型，可直接在此輸入模型 ID 而不必修改程式。</p>
+            </div>
+
+            <div class="form-group mt-12">
+              <label class="checkbox-label">
+                <input type="checkbox" id="demoModeCheckbox" />
+                <span>強制使用演示模式（不消耗 API 額度，使用模擬辨識）</span>
+              </label>
+            </div>
+
+            <div class="mt-16">
+              <button type="button" class="btn btn-primary" id="saveSettingsBtn">儲存設定</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>本機資料管理</h2>
+            <p class="muted mt-8">所有飲食紀錄、照片縮圖和身體數據均儲存在本機瀏覽器的 LocalStorage 中。</p>
+
+            <div class="data-actions mt-16">
+              <button type="button" class="btn btn-secondary" id="exportDataBtn">匯出 JSON 備份</button>
+              <label class="btn btn-secondary file-btn">
+                匯入 JSON 備份
+                <input type="file" id="importDataInput" accept="application/json" hidden />
+              </label>
+              <button type="button" class="btn btn-danger" id="clearDataBtn">清空所有紀錄</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Firebase SDK (Compat v10, zero-build) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <!-- App Scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/tdee.js"></script>
+  <script src="js/gemini.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
