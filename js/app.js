@@ -124,11 +124,16 @@
       state.profile = { ...defaults.profile, ...cloudData.profile };
     }
     if (cloudData.settings) {
+      const localKey = state.settings?.apiKey || "";
       const mergedSettings = { ...defaults.settings, ...cloudData.settings };
+      if (!mergedSettings.apiKey && localKey) {
+        mergedSettings.apiKey = localKey;
+      }
       if (mergedSettings.model === "gemini-2.5-flash" || mergedSettings.model === "gemini-2.0-flash") {
         mergedSettings.model = "gemini-3.5-flash-lite";
       }
       state.settings = mergedSettings;
+      ns.Storage.saveSettingsOnly(state.settings);
     }
     if (Array.isArray(cloudData.fixedTasks)) {
       state.fixedTasks = cloudData.fixedTasks;
@@ -1258,6 +1263,7 @@
       state.settings.model = document.getElementById("modelSelect").value;
       state.settings.customModel = document.getElementById("customModelInput").value.trim();
       state.settings.demoMode = document.getElementById("demoModeCheckbox").checked;
+      ns.Storage.saveSettingsOnly(state.settings);
       persist();
       syncProfileMetaToCloud();
       updateModeIndicators();

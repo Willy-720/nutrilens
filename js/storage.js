@@ -2,6 +2,7 @@ window.NutriLens = window.NutriLens || {};
 
 (function (ns) {
   const STORAGE_KEY = "nutrilens_state_v1";
+  const SETTINGS_KEY = "nutrilens_settings_v1";
 
   const DEFAULT_STATE = {
     profile: {
@@ -34,12 +35,35 @@ window.NutriLens = window.NutriLens || {};
     return JSON.parse(JSON.stringify(DEFAULT_STATE));
   }
 
+  function loadSettingsOnly() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveSettingsOnly(settings) {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings || {}));
+    } catch (_) {}
+  }
+
   function loadState() {
+    const savedSettings = loadSettingsOnly();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return cloneDefaults();
+      if (!raw) {
+        const defaults = cloneDefaults();
+        if (savedSettings) {
+          defaults.settings = { ...defaults.settings, ...savedSettings };
+        }
+        return defaults;
+      }
       const parsed = JSON.parse(raw);
-      const settings = { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) };
+      const settings = { ...DEFAULT_STATE.settings, ...(parsed.settings || {}), ...(savedSettings || {}) };
       if (settings.model === "gemini-2.5-flash" || settings.model === "gemini-2.0-flash") {
         settings.model = "gemini-3.5-flash-lite";
       }
@@ -61,7 +85,11 @@ window.NutriLens = window.NutriLens || {};
       };
     } catch (err) {
       console.warn("Failed to load state from LocalStorage:", err);
-      return cloneDefaults();
+      const defaults = cloneDefaults();
+      if (savedSettings) {
+        defaults.settings = { ...defaults.settings, ...savedSettings };
+      }
+      return defaults;
     }
   }
 
@@ -96,6 +124,8 @@ window.NutriLens = window.NutriLens || {};
   ns.Storage = {
     loadState,
     saveState,
+    loadSettingsOnly,
+    saveSettingsOnly,
     exportJson,
     cloneDefaults
   };
