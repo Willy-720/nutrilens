@@ -29,6 +29,7 @@
 
 html {
   overflow-y: scroll;
+  overflow-x: clip;
   scrollbar-gutter: stable;
 }
 
@@ -38,6 +39,8 @@ body {
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 .hidden {
@@ -382,6 +385,8 @@ body {
   border-radius: var(--radius-lg);
   padding: 22px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card h2,
@@ -1157,6 +1162,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .form-group label {
@@ -1167,6 +1173,9 @@ body {
 
 .form-group input,
 .form-group select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -1972,8 +1981,13 @@ body {
 }
 
 @media (max-width: 768px) {
+  html {
+    scrollbar-gutter: auto;
+  }
   .app-shell {
     flex-direction: column;
+    max-width: 100vw;
+    overflow-x: clip;
   }
   .sidebar {
     width: 100%;
@@ -1983,10 +1997,13 @@ body {
     top: auto;
     left: 0;
     right: 0;
-    z-index: 50;
-    padding: 8px 10px;
+    z-index: 90;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
     border-right: none;
     border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
   }
   .brand,
   .sidebar-footer {
@@ -1994,27 +2011,138 @@ body {
   }
   .nav-list {
     flex-direction: row;
-    justify-content: space-around;
+    justify-content: space-between;
+    gap: 2px;
   }
   .nav-item {
+    flex: 1;
+    min-width: 0;
     flex-direction: column;
-    gap: 4px;
-    padding: 6px 8px;
-    font-size: 0.72rem;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 0.68rem;
     text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .main-content {
-    padding: 20px 16px 96px;
+    padding: 18px 14px calc(92px + env(safe-area-inset-bottom, 0px));
+    max-width: 100vw;
+    overflow-x: clip;
   }
   .page-header {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
     min-height: auto;
+    margin-bottom: 16px;
+  }
+  .page-header > div:first-child {
+    flex: none;
+    width: 100%;
+  }
+  .header-actions {
+    width: 100%;
+    align-self: stretch;
+  }
+  .date-switcher {
+    width: 100%;
+    justify-content: space-between;
+    padding: 6px 10px;
+  }
+  .date-switcher input[type="date"] {
+    flex: 1;
+    width: auto;
+  }
+  /* 2-column grid for BMR / TDEE / Current Goal / Adjust Goal */
+  .header-metabolism-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .header-metabolism-strip .meta-pill,
+  .header-metabolism-strip .card-action-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.76rem;
+    padding: 6px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Reorder Overview cards cleanly on mobile */
+  .overview-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .overview-top-row,
+  .overview-bottom-row,
+  .overview-col {
+    display: contents;
+  }
+  .ring-pair-grid {
+    order: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .macros-card {
+    order: 2;
+  }
+  .dash-task-progress-card {
+    order: 3;
+    height: auto;
+  }
+  .meals-card {
+    order: 4;
+  }
+  .dash-tasks-card {
+    order: 5;
+  }
+  .ring-pair-grid .ring-card {
+    padding: 14px 10px;
+  }
+  .ring-pair-grid .card-header-row {
+    margin-bottom: 10px;
+    justify-content: center;
+  }
+  .ring-pair-grid .ring-body {
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .ring-pair-grid .ring-wrap,
+  .ring-pair-grid .progress-ring {
+    width: 86px;
+    height: 86px;
+  }
+  .ring-pair-grid .ring-center strong {
+    font-size: 1rem;
+  }
+  .ring-pair-grid .ring-center span {
+    font-size: 0.66rem;
+  }
+  .ring-pair-grid .ring-meta {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 4px;
+    text-align: center;
+  }
+  .ring-pair-grid .meta-row {
+    font-size: 0.72rem;
+    flex: 1;
+  }
+  .ring-pair-grid .meta-row strong {
+    font-size: 0.82rem;
+  }
+  .card {
+    padding: 16px;
   }
   .item-edit-top {
     grid-template-columns: 1fr auto;
-  }
-  .ring-pair-grid {
-    grid-template-columns: 1fr;
   }
   .item-edit-macros,
   .totals-bar {

@@ -42,7 +42,7 @@
         </button>
         <button class="nav-item" data-tab="tdee">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-          <span>代謝量與飲食方案</span>
+          <span>飲食方案</span>
         </button>
         <button class="nav-item" data-tab="settings">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -94,6 +94,7 @@
           </div>
         </header>
 
+        <div class="overview-wrapper">
         <!-- Row 1: Equal-height Diet Rings (Left) & Task Completion Bars (Right) -->
         <div class="overview-top-row">
           <div class="ring-pair-grid">
@@ -237,6 +238,7 @@
               </div>
             </div>
           </div>
+        </div>
         </div>
       </section>
 
@@ -386,7 +388,7 @@
       <section id="tab-tdee" class="tab-panel">
         <header class="page-header">
           <div>
-            <h1>代謝量與飲食方案</h1>
+            <h1>飲食方案</h1>
             <p class="subtitle">輸入身體參數，計算 TDEE 並產生「正常維持 / 增肌 / 減脂」三種飲食建議</p>
           </div>
         </header>
@@ -645,8 +647,8 @@
           </div>
 
           <div class="card">
-            <h2>本機資料管理</h2>
-            <p class="muted mt-8">所有飲食紀錄、照片縮圖和身體數據均儲存在本機瀏覽器的 LocalStorage 中。</p>
+            <h2>資料備份與管理</h2>
+            <p class="muted mt-8">支援將目前雲端或本機的飲食紀錄、任務與身體數據匯出為 JSON 備份，或隨時從備份檔案還原。</p>
 
             <div class="data-actions mt-16">
               <button type="button" class="btn btn-secondary" id="exportDataBtn">匯出 JSON 備份</button>
