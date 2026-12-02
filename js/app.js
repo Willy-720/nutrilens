@@ -1228,6 +1228,16 @@
       showToast("已登出 Google 帳號，切換回本機模式");
     });
 
+    document.getElementById("uploadLocalToCloudBtn").addEventListener("click", async () => {
+      try {
+        const localData = ns.Storage.loadState();
+        await ns.Cloud.uploadLocalStateToCloud(localData);
+        showToast("本機資料已成功上傳同步至雲端！");
+      } catch (err) {
+        showToast(`上傳失敗：${err.message}`);
+      }
+    });
+
     document.getElementById("saveFirebaseConfigBtn").addEventListener("click", () => {
       const raw = document.getElementById("firebaseConfigInput").value;
       try {
