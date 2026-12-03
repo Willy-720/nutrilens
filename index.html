@@ -78,8 +78,6 @@
           <div>
             <h1>每日總覽</h1>
             <div class="header-metabolism-strip">
-              <span class="meta-pill">基礎代謝 BMR：<strong id="miniBmr">--</strong></span>
-              <span class="meta-pill">每日消耗 TDEE：<strong id="miniTdee">--</strong></span>
               <span class="meta-pill" id="currentGoalBadge">目前目標：<strong>正常維持飲食</strong></span>
               <button type="button" class="card-action-btn" id="goToTdeeBtn">調整目標 →</button>
             </div>
@@ -285,10 +283,14 @@
 
               <div class="dropzone mt-12" id="dropzone">
                 <input type="file" id="photoInput" accept="image/*" hidden />
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
                 <div id="dropzonePlaceholder" class="dropzone-placeholder">
-                  <div class="upload-icon">📷</div>
+                  <button type="button" class="upload-icon-btn" id="cameraCaptureBtn" title="點擊直接拍照" aria-label="點擊直接拍照">
+                    <span class="upload-icon">📷</span>
+                    <span class="camera-hint">點擊相機直接拍照</span>
+                  </button>
                   <div class="dropzone-btn-row">
-                    <button type="button" class="btn btn-primary" id="choosePhotoBtn">選擇照片</button>
+                    <button type="button" class="btn btn-secondary" id="choosePhotoBtn">選擇照片</button>
                     <button type="button" class="btn btn-secondary" id="manualEntryBtn">不傳照片，手動輸入</button>
                   </div>
                 </div>

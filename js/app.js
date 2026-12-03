@@ -247,9 +247,13 @@
     const dateInput = document.getElementById("datePicker");
     dateInput.value = selectedDate;
 
-    document.getElementById("currentGoalBadge").innerHTML = `目前目標：<strong>${escapeHtml(plan.name)}</strong>`;
-    document.getElementById("miniBmr").textContent = `${calc.bmr} kcal`;
-    document.getElementById("miniTdee").textContent = `${calc.tdee} kcal`;
+    let goalLabel = plan.name;
+    if (plan.id === "bulk" && plan.adjustable) {
+      goalLabel = `${plan.name}（+${plan.adjustable.value} kcal）`;
+    } else if (plan.id === "cut" && plan.adjustable) {
+      goalLabel = `${plan.name}（-${plan.adjustable.value} kcal）`;
+    }
+    document.getElementById("currentGoalBadge").innerHTML = `目前目標：<strong>${escapeHtml(goalLabel)}</strong>`;
 
     const dayMeals = state.meals.filter((m) => m.date === selectedDate);
     const totals = dayMeals.reduce(
@@ -736,6 +740,7 @@
     stagedPhoto = null;
     editorItems = [];
     document.getElementById("photoInput").value = "";
+    document.getElementById("cameraInput").value = "";
     document.getElementById("mealNote").value = "";
     document.getElementById("dropzonePlaceholder").classList.remove("hidden");
     document.getElementById("photoPreviewWrap").classList.add("hidden");
@@ -1126,11 +1131,16 @@
     });
 
     const photoInput = document.getElementById("photoInput");
+    const cameraInput = document.getElementById("cameraInput");
     const dropzone = document.getElementById("dropzone");
 
+    document.getElementById("cameraCaptureBtn").addEventListener("click", () => cameraInput.click());
     document.getElementById("choosePhotoBtn").addEventListener("click", () => photoInput.click());
     document.getElementById("changePhotoBtn").addEventListener("click", () => photoInput.click());
     photoInput.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]);
+    });
+    cameraInput.addEventListener("change", (e) => {
       if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]);
     });
 
