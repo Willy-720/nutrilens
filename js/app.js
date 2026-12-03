@@ -141,6 +141,9 @@
     if (cloudData.mealsLoaded) {
       state.meals = Array.isArray(cloudData.meals) ? cloudData.meals : [];
     }
+    if (cloudData.favoritesLoaded) {
+      state.favoriteMeals = Array.isArray(cloudData.favoriteMeals) ? cloudData.favoriteMeals : [];
+    }
     if (cloudData.daysLoaded) {
       state.taskCompletions = cloudData.taskCompletions || {};
       state.extraTasks = cloudData.extraTasks || {};
@@ -149,6 +152,7 @@
     updateModeIndicators();
     renderDashboard();
     renderUploadMealsList();
+    renderFavoritesList();
     renderCalendarTab();
     renderTdeeTab();
     renderSettingsTab();
@@ -222,6 +226,7 @@
     if (tabId === "settings") renderSettingsTab();
     if (tabId === "upload") {
       updateModeIndicators();
+      renderFavoritesList();
       renderUploadMealsList();
     }
   }
@@ -495,6 +500,7 @@
 
         const actionsHtml = showActions
           ? `<div class="meal-card-actions">
+               <button type="button" class="btn btn-secondary btn-sm fav-meal-btn" data-id="${meal.id}" title="存為常用餐飲">☆ 常用</button>
                <button type="button" class="card-action-btn edit-meal-btn" data-id="${meal.id}">編輯</button>
                <button type="button" class="btn btn-ghost btn-sm delete-meal-btn" data-id="${meal.id}">刪除</button>
              </div>`
@@ -526,6 +532,13 @@
       .join("");
 
     if (showActions) {
+      listEl.querySelectorAll(".fav-meal-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const meal = state.meals.find((m) => m.id === btn.dataset.id);
+          if (meal) addFavoriteFromMealObject(meal);
+        });
+      });
+
       listEl.querySelectorAll(".edit-meal-btn").forEach((btn) => {
         btn.addEventListener("click", () => startEditMeal(btn.dataset.id));
       });
@@ -551,6 +564,158 @@
 
   function renderMealsList(dayMeals) {
     renderMealsIntoContainer("mealsList", "mealCountLabel", dayMeals, "點擊「新增紀錄 →」拍下你吃的食物或飲品吧", false);
+  }
+
+  function addFavoriteFromMealObject(meal) {
+    const fav = {
+      id: `fav_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: new Date().toISOString(),
+      category: meal.category === "飲料" ? "飲品" : meal.category || "午餐",
+      title: meal.title || "常用餐飲",
+      photoThumb: meal.photoThumb || null,
+      items: (meal.items || []).map((it) => ({
+        name: it.name || "未命名食物",
+        portion: it.portion || "1 份",
+        calories: Math.max(0, Number(it.calories) || 0),
+        protein: Math.max(0, Number(it.protein) || 0),
+        carbs: Math.max(0, Number(it.carbs) || 0),
+        fat: Math.max(0, Number(it.fat) || 0)
+      })),
+      totals: {
+        calories: Math.round(meal.totals?.calories || 0),
+        protein: round1(meal.totals?.protein || 0),
+        carbs: round1(meal.totals?.carbs || 0),
+        fat: round1(meal.totals?.fat || 0)
+      }
+    };
+    state.favoriteMeals = state.favoriteMeals || [];
+    state.favoriteMeals.push(fav);
+    persist();
+    if (ns.Cloud && ns.Cloud.isSignedIn()) {
+      ns.Cloud.saveFavoriteMeal(fav).catch((err) => showToast(`常用餐飲同步失敗：${err.message}`));
+    }
+    renderFavoritesList();
+    showToast(`已將「${fav.title}」加入常用餐飲`);
+  }
+
+  function saveCurrentEditorAsFavorite() {
+    const validItems = editorItems.filter((it) => it.name.trim() || it.calories > 0 || it.protein > 0);
+    if (validItems.length === 0) {
+      showToast("請先辨識或輸入至少一項餐點再存為常用");
+      return;
+    }
+    const totals = updateEditorTotals();
+    const category = document.getElementById("mealCategory").value;
+    const itemNames = validItems.map((it) => it.name.trim()).filter(Boolean);
+    const title = itemNames.length > 0 ? itemNames.slice(0, 3).join("、") : `${category}餐點`;
+
+    addFavoriteFromMealObject({
+      category,
+      title,
+      photoThumb: stagedPhoto ? stagedPhoto.thumbDataUrl : null,
+      items: validItems,
+      totals
+    });
+  }
+
+  function applyFavoriteMeal(favId) {
+    const fav = (state.favoriteMeals || []).find((f) => f.id === favId);
+    if (!fav) return;
+
+    editingMealId = null;
+    editorSource = "favorite";
+    setMealCategoryUI(fav.category);
+
+    if (fav.photoThumb) {
+      stagedPhoto = {
+        apiBase64: null,
+        mimeType: "image/jpeg",
+        thumbDataUrl: fav.photoThumb,
+        fileName: "favorite.jpg"
+      };
+      document.getElementById("photoPreview").src = fav.photoThumb;
+      document.getElementById("dropzonePlaceholder").classList.add("hidden");
+      document.getElementById("photoPreviewWrap").classList.remove("hidden");
+      document.getElementById("analyzeBtn").disabled = true;
+    } else {
+      stagedPhoto = null;
+      document.getElementById("dropzonePlaceholder").classList.remove("hidden");
+      document.getElementById("photoPreviewWrap").classList.add("hidden");
+      document.getElementById("analyzeBtn").disabled = true;
+    }
+
+    editorItems = (fav.items || []).map((it) => ({
+      name: it.name || "",
+      portion: it.portion || "1 份",
+      calories: Number(it.calories) || 0,
+      protein: Number(it.protein) || 0,
+      carbs: Number(it.carbs) || 0,
+      fat: Number(it.fat) || 0
+    }));
+
+    document.getElementById("aiTipBox").classList.add("hidden");
+    const modeBadge = document.getElementById("resultModeBadge");
+    modeBadge.textContent = "常用帶入";
+    modeBadge.className = "badge";
+    modeBadge.classList.remove("hidden");
+    document.getElementById("resultSubtitle").textContent = "已帶入常用餐飲的照片與營養明細，確認無誤後即可儲存";
+    document.getElementById("saveMealBtn").textContent = "儲存到飲食紀錄";
+
+    renderEditorItems();
+    showEditorState("editor");
+    document.getElementById("favoritesStrip").classList.add("hidden");
+    showToast(`已帶入「${fav.title}」`);
+  }
+
+  function renderFavoritesList() {
+    const listEl = document.getElementById("favoritesList");
+    const countEl = document.getElementById("favoritesCountHint");
+    if (!listEl) return;
+
+    const favs = state.favoriteMeals || [];
+    if (countEl) countEl.textContent = `${favs.length} 項`;
+
+    if (favs.length === 0) {
+      listEl.innerHTML = `<span class="favorites-empty">尚無常用餐飲（辨識完按「☆ 存為常用」或點下方已紀錄餐點的「☆ 常用」即可建立）</span>`;
+      return;
+    }
+
+    listEl.innerHTML = favs
+      .map((fav) => {
+        const thumb = fav.photoThumb
+          ? `<img class="fav-chip-thumb" src="${fav.photoThumb}" alt="${escapeHtml(fav.title)}" />`
+          : `<span class="fav-chip-thumb">${fav.category === "飲品" || fav.category === "飲料" ? "🥤" : "🍱"}</span>`;
+        return `
+          <div class="fav-chip" data-id="${fav.id}" title="點擊帶入：${escapeHtml(fav.title)}">
+            ${thumb}
+            <span class="fav-chip-title">${escapeHtml(fav.title)}</span>
+            <span class="fav-chip-meta">${Math.round(fav.totals?.calories || 0)} kcal · 蛋白 ${round1(fav.totals?.protein || 0)}g</span>
+            <button type="button" class="fav-chip-del" data-id="${fav.id}" title="移除常用">✕</button>
+          </div>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll(".fav-chip").forEach((chip) => {
+      chip.addEventListener("click", (e) => {
+        if (e.target.closest(".fav-chip-del")) return;
+        applyFavoriteMeal(chip.dataset.id);
+      });
+    });
+
+    listEl.querySelectorAll(".fav-chip-del").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.id;
+        state.favoriteMeals = (state.favoriteMeals || []).filter((f) => f.id !== id);
+        persist();
+        if (ns.Cloud && ns.Cloud.isSignedIn()) {
+          ns.Cloud.deleteFavoriteMeal(id).catch((err) => showToast(`刪除同步失敗：${err.message}`));
+        }
+        renderFavoritesList();
+        showToast("已移除該項常用餐飲");
+      });
+    });
   }
 
   function renderUploadMealsList() {
@@ -1137,6 +1302,13 @@
     document.getElementById("cameraCaptureBtn").addEventListener("click", () => cameraInput.click());
     document.getElementById("choosePhotoBtn").addEventListener("click", () => photoInput.click());
     document.getElementById("changePhotoBtn").addEventListener("click", () => photoInput.click());
+    document.getElementById("toggleFavoritesBtn").addEventListener("click", () => {
+      const strip = document.getElementById("favoritesStrip");
+      strip.classList.toggle("hidden");
+    });
+    document.getElementById("closeFavoritesBtn").addEventListener("click", () => {
+      document.getElementById("favoritesStrip").classList.add("hidden");
+    });
     photoInput.addEventListener("change", (e) => {
       if (e.target.files?.[0]) handlePhotoFile(e.target.files[0]);
     });
@@ -1162,6 +1334,7 @@
       renderEditorItems();
     });
     document.getElementById("saveMealBtn").addEventListener("click", saveMealRecord);
+    document.getElementById("saveFavoriteBtn").addEventListener("click", saveCurrentEditorAsFavorite);
     document.getElementById("resetUploadBtn").addEventListener("click", resetUploadForm);
 
     // Profile / TDEE form
@@ -1292,6 +1465,9 @@
           if (Array.isArray(imported.meals)) {
             state.meals = imported.meals;
           }
+          if (Array.isArray(imported.favoriteMeals)) {
+            state.favoriteMeals = imported.favoriteMeals;
+          }
           if (Array.isArray(imported.fixedTasks)) {
             state.fixedTasks = imported.fixedTasks;
           }
@@ -1347,6 +1523,7 @@
     initEvents();
     updateModeIndicators();
     renderDashboard();
+    renderFavoritesList();
     initCloudSync();
   });
 })(window.NutriLens);

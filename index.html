@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NutriLens</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -285,19 +286,39 @@
                 <input type="file" id="photoInput" accept="image/*" hidden />
                 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
                 <div id="dropzonePlaceholder" class="dropzone-placeholder">
-                  <button type="button" class="upload-icon-btn" id="cameraCaptureBtn" title="點擊直接拍照" aria-label="點擊直接拍照">
-                    <span class="upload-icon">📷</span>
-                    <span class="camera-hint">點擊相機直接拍照</span>
-                  </button>
-                  <div class="dropzone-btn-row">
-                    <button type="button" class="btn btn-secondary" id="choosePhotoBtn">選擇照片</button>
-                    <button type="button" class="btn btn-secondary" id="manualEntryBtn">不傳照片，手動輸入</button>
+                  <div class="import-options-grid">
+                    <button type="button" class="import-option-tile" id="cameraCaptureBtn">
+                      <span class="import-tile-icon">📷</span>
+                      <span class="import-tile-title">直接拍照</span>
+                    </button>
+                    <button type="button" class="import-option-tile" id="choosePhotoBtn">
+                      <span class="import-tile-icon">🖼️</span>
+                      <span class="import-tile-title">選擇照片</span>
+                    </button>
+                    <button type="button" class="import-option-tile" id="manualEntryBtn">
+                      <span class="import-tile-icon">✏️</span>
+                      <span class="import-tile-title">手動輸入</span>
+                    </button>
+                    <button type="button" class="import-option-tile" id="toggleFavoritesBtn">
+                      <span class="import-tile-icon">⭐</span>
+                      <span class="import-tile-title">常用餐飲帶入</span>
+                      <span class="import-tile-count" id="favoritesCountHint">0 項</span>
+                    </button>
                   </div>
                 </div>
                 <div id="photoPreviewWrap" class="photo-preview-wrap hidden">
                   <img id="photoPreview" alt="餐點預覽" />
                   <button type="button" class="btn btn-secondary btn-sm change-photo-btn" id="changePhotoBtn">更換照片</button>
                 </div>
+              </div>
+
+              <!-- Expandable Favorite Meals Drawer -->
+              <div class="favorites-strip hidden mt-12" id="favoritesStrip">
+                <div class="favorites-strip-head">
+                  <span>選擇常用餐飲（點擊即帶入照片與營養明細）</span>
+                  <button type="button" class="icon-btn" id="closeFavoritesBtn" title="收合">✕</button>
+                </div>
+                <div id="favoritesList" class="favorites-list"></div>
               </div>
 
               <div class="form-group mt-12">
@@ -368,6 +389,7 @@
 
               <div class="editor-actions">
                 <button type="button" class="btn btn-primary btn-lg" id="saveMealBtn">儲存到飲食紀錄</button>
+                <button type="button" class="btn btn-secondary" id="saveFavoriteBtn" title="存為常用餐飲">☆ 存為常用</button>
                 <button type="button" class="btn btn-ghost" id="resetUploadBtn">重設</button>
               </div>
             </div>

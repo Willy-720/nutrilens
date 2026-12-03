@@ -22,6 +22,7 @@ window.NutriLens = window.NutriLens || {};
       demoMode: false
     },
     meals: [],
+    favoriteMeals: [],
     fixedTasks: [
       { id: "ft_water", title: "喝水 2000 ml" },
       { id: "ft_protein", title: "達成今日蛋白質目標" },
@@ -71,6 +72,7 @@ window.NutriLens = window.NutriLens || {};
         profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
         settings,
         meals: Array.isArray(parsed.meals) ? parsed.meals : [],
+        favoriteMeals: Array.isArray(parsed.favoriteMeals) ? parsed.favoriteMeals : [],
         fixedTasks: Array.isArray(parsed.fixedTasks)
           ? parsed.fixedTasks
           : JSON.parse(JSON.stringify(DEFAULT_STATE.fixedTasks)),
@@ -108,6 +110,7 @@ window.NutriLens = window.NutriLens || {};
       exportedAt: new Date().toISOString(),
       profile: state.profile,
       meals: state.meals,
+      favoriteMeals: state.favoriteMeals || [],
       fixedTasks: state.fixedTasks,
       taskCompletions: state.taskCompletions,
       extraTasks: state.extraTasks

@@ -19,11 +19,13 @@ window.NutriLens = window.NutriLens || {};
     profileLoaded: false,
     mealsLoaded: false,
     daysLoaded: false,
+    favoritesLoaded: false,
     profileExists: false,
     profile: null,
     settings: null,
     fixedTasks: null,
     meals: [],
+    favoriteMeals: [],
     taskCompletions: {},
     extraTasks: {}
   };
@@ -169,7 +171,22 @@ window.NutriLens = window.NutriLens || {};
       }
     );
 
-    unsubscribers = [unsubProfile, unsubMeals, unsubDays];
+    // 4. Listen to favorites subcollection
+    const unsubFavorites = userRef.collection("favorites").onSnapshot(
+      (snap) => {
+        cloudCache.favoritesLoaded = true;
+        const list = [];
+        snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+        cloudCache.favoriteMeals = list;
+        emitSyncStatus("synced", "雲端已同步");
+        emitDataChange();
+      },
+      (err) => {
+        console.error("Firestore favorites sync error:", err);
+      }
+    );
+
+    unsubscribers = [unsubProfile, unsubMeals, unsubDays, unsubFavorites];
   }
 
   function init(callbacks) {
@@ -205,11 +222,13 @@ window.NutriLens = window.NutriLens || {};
             profileLoaded: false,
             mealsLoaded: false,
             daysLoaded: false,
+            favoritesLoaded: false,
             profileExists: false,
             profile: null,
             settings: null,
             fixedTasks: null,
             meals: [],
+            favoriteMeals: [],
             taskCompletions: {},
             extraTasks: {}
           };
@@ -311,6 +330,30 @@ window.NutriLens = window.NutriLens || {};
     emitSyncStatus("synced", "雲端已同步");
   }
 
+  async function saveFavoriteMeal(fav) {
+    if (!isSignedIn() || !fav?.id) return;
+    emitSyncStatus("syncing", "同步中...");
+    await db
+      .collection("users")
+      .doc(currentUser.uid)
+      .collection("favorites")
+      .doc(fav.id)
+      .set(fav);
+    emitSyncStatus("synced", "雲端已同步");
+  }
+
+  async function deleteFavoriteMeal(favId) {
+    if (!isSignedIn() || !favId) return;
+    emitSyncStatus("syncing", "同步中...");
+    await db
+      .collection("users")
+      .doc(currentUser.uid)
+      .collection("favorites")
+      .doc(favId)
+      .delete();
+    emitSyncStatus("synced", "雲端已同步");
+  }
+
   async function saveDayTasks(dateStr, completedFixedIds, extraTasks) {
     if (!isSignedIn() || !dateStr) return;
     emitSyncStatus("syncing", "同步中...");
@@ -352,6 +395,13 @@ window.NutriLens = window.NutriLens || {};
     for (const meal of meals) {
       if (meal?.id) {
         await userRef.collection("meals").doc(meal.id).set(meal);
+      }
+    }
+
+    const favorites = Array.isArray(localState.favoriteMeals) ? localState.favoriteMeals : [];
+    for (const fav of favorites) {
+      if (fav?.id) {
+        await userRef.collection("favorites").doc(fav.id).set(fav);
       }
     }
 
@@ -415,6 +465,8 @@ window.NutriLens = window.NutriLens || {};
     saveProfileMeta,
     saveMeal,
     deleteMeal,
+    saveFavoriteMeal,
+    deleteFavoriteMeal,
     saveDayTasks,
     uploadLocalStateToCloud,
     clearCloudData
