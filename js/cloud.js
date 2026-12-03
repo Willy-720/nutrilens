@@ -7,6 +7,7 @@ window.NutriLens = window.NutriLens || {};
   let auth = null;
   let db = null;
   let currentUser = null;
+  let lastInitError = "";
   let unsubscribers = [];
   let listeners = {
     onAuthChange: null,
@@ -96,35 +97,6 @@ window.NutriLens = window.NutriLens || {};
     if (listeners.onDataChange) listeners.onDataChange({ ...cloudCache });
   }
 
-  async function maybeAutoMigrateLocal(uid) {
-    if (autoMigratedUid === uid) return;
-    if (!cloudCache.profileLoaded || !cloudCache.mealsLoaded || !cloudCache.daysLoaded) return;
-    autoMigratedUid = uid;
-
-    const cloudIsEmpty =
-      !cloudCache.profileExists &&
-      cloudCache.meals.length === 0 &&
-      Object.keys(cloudCache.extraTasks).length === 0 &&
-      Object.keys(cloudCache.taskCompletions).length === 0;
-
-    if (!cloudIsEmpty) return;
-
-    const localData = ns.Storage.loadState();
-    const localHasData =
-      (localData.meals && localData.meals.length > 0) ||
-      Object.keys(localData.taskCompletions || {}).length > 0 ||
-      Object.keys(localData.extraTasks || {}).length > 0 ||
-      Boolean(localData.settings && localData.settings.apiKey);
-
-    if (localHasData) {
-      try {
-        await uploadLocalStateToCloud(localData);
-      } catch (err) {
-        console.error("Auto-migrate local data failed:", err);
-      }
-    }
-  }
-
   function startRealtimeSync(uid) {
     clearSubscriptions();
     if (!db) return;
@@ -148,7 +120,6 @@ window.NutriLens = window.NutriLens || {};
           }
           emitSyncStatus("synced", "雲端已同步");
           emitDataChange();
-          maybeAutoMigrateLocal(uid);
         },
         (err) => {
           console.error("Firestore profile sync error:", err);
@@ -165,7 +136,6 @@ window.NutriLens = window.NutriLens || {};
         cloudCache.meals = list;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
-        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore meals sync error:", err);
@@ -192,7 +162,6 @@ window.NutriLens = window.NutriLens || {};
         cloudCache.extraTasks = extras;
         emitSyncStatus("synced", "雲端已同步");
         emitDataChange();
-        maybeAutoMigrateLocal(uid);
       },
       (err) => {
         console.error("Firestore days sync error:", err);
@@ -204,19 +173,27 @@ window.NutriLens = window.NutriLens || {};
   }
 
   function init(callbacks) {
-    listeners = { ...listeners, ...(callbacks || {}) };
+    if (callbacks) {
+      listeners = { ...listeners, ...callbacks };
+    }
+    lastInitError = "";
     const cfg = getStoredConfig();
     if (!cfg) {
-      return { configured: false };
+      lastInitError = "尚未設定 Firebase 專案，請先在「設定」貼上 Firebase 設定檔";
+      return { configured: false, error: lastInitError };
     }
     if (typeof window.firebase === "undefined") {
-      return { configured: false, error: "Firebase SDK 載入失敗（請確認網路連線）" };
+      lastInitError = "Firebase 網路連線庫尚未載入完成，請確認網路連線後重新整理頁面";
+      return { configured: false, error: lastInitError };
     }
 
     try {
       app = window.firebase.apps.length ? window.firebase.app() : window.firebase.initializeApp(cfg);
       auth = window.firebase.auth();
       db = window.firebase.firestore();
+      try {
+        db.settings({ experimentalAutoDetectLongPolling: true });
+      } catch (_) {}
 
       auth.onAuthStateChanged((user) => {
         currentUser = user || null;
@@ -224,7 +201,6 @@ window.NutriLens = window.NutriLens || {};
           startRealtimeSync(currentUser.uid);
         } else {
           clearSubscriptions();
-          autoMigratedUid = null;
           cloudCache = {
             profileLoaded: false,
             mealsLoaded: false,
@@ -245,16 +221,20 @@ window.NutriLens = window.NutriLens || {};
       return { configured: true };
     } catch (err) {
       console.error("Firebase init failed:", err);
-      return { configured: false, error: err.message };
+      lastInitError = `Firebase 初始化失敗：${err.message}`;
+      return { configured: false, error: lastInitError };
     }
   }
 
   async function signInWithGoogle() {
     if (window.location.protocol === "file:") {
-      throw new Error("Google 登入需透過 https:// 網址開啟（請先將資料夾部署至 Netlify 或 Firebase Hosting）");
+      throw new Error("Google 登入需透過 https:// 網址開啟（請開啟你的 GitHub Pages 網址）");
     }
     if (!auth) {
-      throw new Error("尚未設定 Firebase 專案，請先在「設定」貼上 Firebase 設定檔");
+      init();
+    }
+    if (!auth) {
+      throw new Error(lastInitError || "Firebase 尚未連線，請重新整理頁面後再試");
     }
     const provider = new window.firebase.auth.GoogleAuthProvider();
     try {
